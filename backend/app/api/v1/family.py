@@ -21,7 +21,7 @@ def create_new_family(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Пользователь уже состоит в семейной группе"
         )
-    return service.create_family(db=db, obj_in=family_in, current_user=current_user)
+    return service.create_family(obj_in=family_in, current_user=current_user)
 
 
 @router.post("/join", response_model=FamilyResponse, status_code=status.HTTP_200_OK)
@@ -37,14 +37,14 @@ def join_existing_family(
             detail="Пользователь уже состоит в семейной группе"
         )
 
-    family = service.get_family_by_code(db, invite_code=join_in.invite_code)
+    family = service.get_family_by_code(invite_code=join_in.invite_code)
     if not family:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Неверный код приглашения"
         )
 
-    return service.join_family(db=db, family=family, user=current_user)
+    return service.join_family(family=family, user=current_user)
 
 
 @router.get("/me", response_model=FamilyResponse)
@@ -57,3 +57,4 @@ def get_my_family(
             detail="Вы не состоите в семейной группе"
         )
     return current_user.family
+
