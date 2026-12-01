@@ -100,9 +100,10 @@ def test_izmenit(client, admin, kategoriya):
 
     resp = client.patch(f"/api/v1/transactions/{tid}", json={"amount": 750, "comment": "молоко"}, headers=admin)
     assert resp.status_code == 200
-    assert Decimal(resp.json()["transaction"]["amount"]) == Decimal("750")
-    assert resp.json()["transaction"]["comment"] == "молоко"
-    assert resp.json()["transaction"]["date"] == "2024-05-10"
+    data = resp.json()
+    assert Decimal(data["amount"]) == Decimal("750")
+    assert data["comment"] == "молоко"
+    assert data["date"] == "2024-05-10"
 
 
 def test_izmenit_na_nol(client, admin, kategoriya):

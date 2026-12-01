@@ -64,9 +64,6 @@ def delete_transaction(
     return None
 
 
-from app.schemas.transaction import TransactionCreateResult
-
-
 @router.post("/", response_model=TransactionCreateResult, status_code=status.HTTP_201_CREATED)
 def create_transaction(
         transaction_in: TransactionCreate,
@@ -86,7 +83,6 @@ def create_transaction(
 
     service_transaction = TransactionService(db)
     transaction = service_transaction.create_transaction(
-        db=db,
         obj_in=transaction_in,
         user_id=current_user.id,
         family_id=current_user.family_id
