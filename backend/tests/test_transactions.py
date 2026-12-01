@@ -14,7 +14,7 @@ def test_sozdat_tranzakciyu(client, admin, kategoriya):
     resp = sozdat(client, admin, kategoriya["id"])
     assert resp.status_code == 201
 
-    data = resp.json()
+    data = resp.json()["transaction"]
     assert Decimal(data["amount"]) == Decimal("500")
     assert data["date"] == "2024-05-10"
     assert data["comment"] == "хлеб"
@@ -29,7 +29,7 @@ def test_bez_kommentariya(client, admin, kategoriya):
         "category_id": kategoriya["id"]
     }, headers=admin)
     assert resp.status_code == 201
-    assert resp.json()["comment"] is None
+    assert resp.json()["transaction"]["comment"] is None
 
 
 def test_nulevaya_summa(client, admin, kategoriya):
@@ -73,7 +73,7 @@ def test_spisok_bez_semi(client, registraciya):
 
 
 def test_poluchit_po_id(client, admin, kategoriya):
-    tid = sozdat(client, admin, kategoriya["id"]).json()["id"]
+    tid = sozdat(client, admin, kategoriya["id"]).json()["transaction"]["id"]
 
     resp = client.get(f"/api/v1/transactions/{tid}", headers=admin)
     assert resp.status_code == 200
@@ -87,7 +87,7 @@ def test_net_takoy(client, admin):
 
 def test_chuzhuyu_ne_vidno(client, admin, kategoriya, chuzhoy):
     '''юзер из другой семьи не должен ни видеть ни менять ни удалять наши траты'''
-    tid = sozdat(client, admin, kategoriya["id"]).json()["id"]
+    tid = sozdat(client, admin, kategoriya["id"]).json()["transaction"]["id"]
 
     assert client.get(f"/api/v1/transactions/{tid}", headers=chuzhoy).status_code == 404
     assert client.patch(f"/api/v1/transactions/{tid}", json={"amount": 1}, headers=chuzhoy).status_code == 404
@@ -96,26 +96,27 @@ def test_chuzhuyu_ne_vidno(client, admin, kategoriya, chuzhoy):
 
 
 def test_izmenit(client, admin, kategoriya):
-    tid = sozdat(client, admin, kategoriya["id"]).json()["id"]
+    tid = sozdat(client, admin, kategoriya["id"]).json()["transaction"]["id"]
 
     resp = client.patch(f"/api/v1/transactions/{tid}", json={"amount": 750, "comment": "молоко"}, headers=admin)
     assert resp.status_code == 200
-    assert Decimal(resp.json()["amount"]) == Decimal("750")
-    assert resp.json()["comment"] == "молоко"
-    assert resp.json()["date"] == "2024-05-10"
+    assert Decimal(resp.json()["transaction"]["amount"]) == Decimal("750")
+    assert resp.json()["transaction"]["comment"] == "молоко"
+    assert resp.json()["transaction"]["date"] == "2024-05-10"
 
 
 def test_izmenit_na_nol(client, admin, kategoriya):
-    tid = sozdat(client, admin, kategoriya["id"]).json()["id"]
+    tid = sozdat(client, admin, kategoriya["id"]).json()["transaction"]["id"]
     resp = client.patch(f"/api/v1/transactions/{tid}", json={"amount": 0}, headers=admin)
     assert resp.status_code == 422
 
 
 def test_udalit(client, admin, kategoriya):
-    tid = sozdat(client, admin, kategoriya["id"]).json()["id"]
+    tid = sozdat(client, admin, kategoriya["id"]).json()["transaction"]["id"]
 
     resp = client.delete(f"/api/v1/transactions/{tid}", headers=admin)
     assert resp.status_code == 204
 
     resp = client.get(f"/api/v1/transactions/{tid}", headers=admin)
     assert resp.status_code == 404
+
