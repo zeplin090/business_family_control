@@ -29,7 +29,7 @@ class CategoryService:
 
     def delete_category(self, db_obj: Category) -> None:
         try:
-            self.repository.delete(db_obj)
+            self.repository.delete_category(db_obj)
         except ValueError as e:
             if str(e) == "category_in_use":
                 raise HTTPException(
