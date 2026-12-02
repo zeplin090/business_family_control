@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db, get_current_user
+from app.core.exceptions import NotInFamilyError, TransactionNotFoundError
 from app.models.user import User
 from app.schemas.transaction import TransactionCreate, TransactionResponse, TransactionUpdate
 from app.services.transaction import TransactionService
@@ -16,7 +17,7 @@ def create_transaction(
         current_user: User = Depends(get_current_user)
 ):
     if not current_user.family_id:
-        raise HTTPException(status_code=400, detail="Пользователь не состоит в семье")
+        raise NotInFamilyError(detail="Пользователь не состоит в семье")
 
     return TransactionService(db).create_transaction(
         obj_in=transaction_in,
@@ -45,7 +46,7 @@ def read_transaction(
 ):
     transaction = TransactionService(db).get_transaction_by_id(transaction_id, current_user.family_id)
     if not transaction:
-        raise HTTPException(status_code=404, detail="Транзакция не найдена")
+        raise TransactionNotFoundError()
     return transaction
 
 
@@ -59,7 +60,7 @@ def update_transaction(
 
     transaction = TransactionService(db).get_transaction_by_id(transaction_id, current_user.family_id)
     if not transaction:
-        raise HTTPException(status_code=404, detail="Транзакция не найдена")
+        raise TransactionNotFoundError()
 
     return TransactionService(db).update_transaction(db_obj=transaction, obj_in=transaction_in)
 
@@ -73,7 +74,7 @@ def delete_transaction(
     service = TransactionService(db)
     transaction = service.get_transaction_by_id(transaction_id, current_user.family_id)
     if not transaction:
-        raise HTTPException(status_code=404, detail="Транзакция не найдена")
+        raise TransactionNotFoundError()
 
     service.delete_transaction(transaction)
     return None
@@ -91,7 +92,7 @@ def create_transaction(
 ):
     service_budget = BudgetService(db)
     if not current_user.family_id:
-        raise HTTPException(status_code=400, detail="Пользователь не состоит в семье")
+        raise NotInFamilyError(detail="Пользователь не состоит в семье")
 
     warning_message = service_budget.check_category_limit(
         category_id=transaction_in.category_id,

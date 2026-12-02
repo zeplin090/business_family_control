@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db, get_current_user
+from app.core.exceptions import NotInFamilyError, CategoryNotFoundError, ForbiddenError
 from app.models.user import User, RoleEnum
 from app.schemas.category import CategoryCreate, CategoryUpdate, CategoryResponse
 from app.services.category import CategoryService
@@ -28,7 +29,7 @@ def create_category(
 ):
     service = CategoryService(db)
     if not current_user.family_id:
-        raise HTTPException(status_code=400, detail="Вы не состоите в семье")
+        raise NotInFamilyError()
 
     return service.create_category(obj_in=category_in, family_id=current_user.family_id)
 
@@ -42,17 +43,14 @@ def update_category(
 ):
     service = CategoryService(db)
     if not current_user.family_id:
-        raise HTTPException(status_code=400, detail="Вы не состоите в семье")
+        raise NotInFamilyError()
 
     category = service.get_category_by_id(category_id, current_user.family_id)
     if not category:
-        raise HTTPException(status_code=404, detail="Категория не найдена")
+        raise CategoryNotFoundError()
 
     if category_in.monthly_limit is not None and current_user.role != RoleEnum.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Только администратор семьи может устанавливать лимиты бюджета"
-        )
+        raise ForbiddenError(detail="Только администратор семьи может устанавливать лимиты бюджета")
 
     return service.update_category(category, category_in)
 
@@ -74,16 +72,16 @@ def delete_category(
     """
     service = CategoryService(db)
     if not current_user.family_id:
-        raise HTTPException(status_code=400, detail="Вы не состоите в семье")
+        raise NotInFamilyError()
 
     
     category = service.get_category_by_id(category_id, current_user.family_id)
     if not category:
-        raise HTTPException(status_code=404, detail="Категория не найдена")
+        raise CategoryNotFoundError()
 
     # Право на удаление также можно ограничить администратором, если это нужно по бизнес-логике
     if current_user.role != RoleEnum.ADMIN:
-        raise HTTPException(status_code=403, detail="Только администратор может удалять категории")
+        raise ForbiddenError(detail="Только администратор может удалять категории")
 
     service.delete_category(category)
     return None

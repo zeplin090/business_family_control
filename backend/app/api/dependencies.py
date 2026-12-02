@@ -1,16 +1,17 @@
 from typing import Generator
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 
 from app.db.session import SessionLocal
 from app.models.user import User
-from app.core.security import SECRET_KEY, ALGORITHM
+from app.core.config import settings
+from app.core.exceptions import UnauthorizedError
 from app.schemas.user import TokenPayload
 from app.services.user import UserService
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/login")
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -25,21 +26,16 @@ def get_current_user(
         db: Session = Depends(get_db),
         token: str = Depends(oauth2_scheme)
 ) -> User:
-    credentials_exception = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Не удалось проверить учетные данные",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         email: str = payload.get("sub")
         if email is None:
-            raise credentials_exception
+            raise UnauthorizedError()
         token_data = TokenPayload(sub=email)
     except JWTError:
-        raise credentials_exception
+        raise UnauthorizedError()
 
     user = UserService(db).get_user_by_email(email=token_data.sub)
     if user is None:
-        raise credentials_exception
+        raise UnauthorizedError()
     return user

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from fastapi import HTTPException, status
 
+from app.core.exceptions import CategoryInUseError
 from app.models.category import Category
 from app.schemas.category import CategoryCreate, CategoryUpdate
 from app.repositories.category import CategoryRepository
@@ -32,8 +32,5 @@ class CategoryService:
             self.repository.delete(db_obj)
         except ValueError as e:
             if str(e) == "category_in_use":
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Невозможно удалить категорию: к ней привязаны существующие транзакции. Сначала удалите или перенесите их."
-                )
+                raise CategoryInUseError()
             raise e
