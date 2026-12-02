@@ -16,36 +16,6 @@ from app.services.transaction import TransactionService
 router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
 
-@router.post("/", response_model=TransactionCreateResult, status_code=status.HTTP_201_CREATED)
-async def create_transaction(
-        transaction_in: TransactionCreate,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    if not current_user.family_id:
-        raise NotInFamilyError(detail="Пользователь не состоит в семье")
-
-    service_budget = BudgetService(db)
-    warning_message = await service_budget.check_category_limit(
-        category_id=transaction_in.category_id,
-        family_id=current_user.family_id,
-        new_amount=transaction_in.amount,
-        transaction_date=transaction_in.date
-    )
-
-    service_transaction = TransactionService(db)
-    transaction = await service_transaction.create_transaction(
-        obj_in=transaction_in,
-        user_id=current_user.id,
-        family_id=current_user.family_id
-    )
-
-    return TransactionCreateResult(
-        transaction=transaction,
-        limit_warning=warning_message
-    )
-
-
 @router.get("/", response_model=list[TransactionResponse])
 async def read_transactions(
         skip: int = 0,
@@ -102,3 +72,33 @@ async def delete_transaction(
 
     await service.delete_transaction(transaction)
     return None
+
+
+@router.post("/", response_model=TransactionCreateResult, status_code=status.HTTP_201_CREATED)
+async def create_transaction(
+        transaction_in: TransactionCreate,
+        db: AsyncSession = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    if not current_user.family_id:
+        raise NotInFamilyError(detail="Пользователь не состоит в семье")
+
+    service_budget = BudgetService(db)
+    warning_message = await service_budget.check_category_limit(
+        category_id=transaction_in.category_id,
+        family_id=current_user.family_id,
+        new_amount=transaction_in.amount,
+        transaction_date=transaction_in.date
+    )
+
+    service_transaction = TransactionService(db)
+    transaction = await service_transaction.create_transaction(
+        obj_in=transaction_in,
+        user_id=current_user.id,
+        family_id=current_user.family_id
+    )
+
+    return TransactionCreateResult(
+        transaction=transaction,
+        limit_warning=warning_message
+    )

@@ -22,6 +22,7 @@ async def create_new_family(
     return await service.create_family(obj_in=family_in, current_user=current_user)
 
 
+
 @router.post("/join", response_model=FamilyResponse, status_code=status.HTTP_200_OK)
 async def join_existing_family(
         join_in: FamilyJoin,
@@ -32,11 +33,14 @@ async def join_existing_family(
     if current_user.family_id:
         raise AlreadyInFamilyError()
 
+
     family = await service.get_family_by_code(invite_code=join_in.invite_code)
+
     if not family:
         raise FamilyNotFoundError()
 
     return await service.join_family(family=family, user=current_user)
+
 
 
 @router.get("/me", response_model=FamilyResponse)
@@ -46,3 +50,4 @@ async def get_my_family(
     if not current_user.family_id or not current_user.family:
         raise NotFoundError(detail="Вы не состоите в семейной группе")
     return current_user.family
+

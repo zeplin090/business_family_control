@@ -32,3 +32,4 @@ class CategoryService:
             if str(e) == "category_in_use":
                 raise CategoryInUseError()
             raise e
+
