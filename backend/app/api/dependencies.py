@@ -1,10 +1,10 @@
-from typing import Generator
+from collections.abc import AsyncGenerator
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from jose import jwt, JWTError
 
-from app.db.session import SessionLocal
+from app.db.session import AsyncSessionLocal
 from app.models.user import User
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
@@ -14,16 +14,13 @@ from app.services.user import UserService
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/login")
 
 
-def get_db() -> Generator[Session, None, None]:
-    db = SessionLocal()
-    try:
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionLocal() as db:
         yield db
-    finally:
-        db.close()
 
 
-def get_current_user(
-        db: Session = Depends(get_db),
+async def get_current_user(
+        db: AsyncSession = Depends(get_db),
         token: str = Depends(oauth2_scheme)
 ) -> User:
     try:
@@ -35,7 +32,7 @@ def get_current_user(
     except JWTError:
         raise UnauthorizedError()
 
-    user = UserService(db).get_user_by_email(email=token_data.sub)
+    user = await UserService(db).get_user_by_email(email=token_data.sub)
     if user is None:
         raise UnauthorizedError()
     return user

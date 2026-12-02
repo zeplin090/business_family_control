@@ -1,26 +1,26 @@
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import Category
 from app.schemas.category import CategoryCreate, CategoryUpdate
 
+
 class CategoryRepository:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.db = db
 
-
-    def get_categories(self, family_id: int) -> list[Category]:
+    async def get_categories(self, family_id: int) -> list[Category]:
         stmt = select(Category).where(Category.family_id == family_id)
-        return list(self.db.execute(stmt).scalars().all())
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
 
-
-    def get_category_by_id(self, category_id: int, family_id: int) -> Category | None:
+    async def get_category_by_id(self, category_id: int, family_id: int) -> Category | None:
         stmt = select(Category).where(Category.id == category_id, Category.family_id == family_id)
-        return self.db.execute(stmt).scalar_one_or_none()
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
 
-
-    def create_category(self, obj_in: CategoryCreate, family_id: int) -> Category:
+    async def create_category(self, obj_in: CategoryCreate, family_id: int) -> Category:
         db_obj = Category(
             name=obj_in.name,
             type=obj_in.type,
@@ -28,26 +28,24 @@ class CategoryRepository:
             family_id=family_id
         )
         self.db.add(db_obj)
-        self.db.commit()
-        self.db.refresh(db_obj)
+        await self.db.commit()
+        await self.db.refresh(db_obj)
         return db_obj
 
-
-    def update_category(self, db_obj: Category, obj_in: CategoryUpdate) -> Category:
+    async def update_category(self, db_obj: Category, obj_in: CategoryUpdate) -> Category:
         update_data = obj_in.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(db_obj, field, value)
 
         self.db.add(db_obj)
-        self.db.commit()
-        self.db.refresh(db_obj)
+        await self.db.commit()
+        await self.db.refresh(db_obj)
         return db_obj
 
-
-    def delete_category(self, db_obj: Category) -> None:
-            try:
-                self.db.delete(db_obj)
-                self.db.commit()
-            except IntegrityError:
-                self.db.rollback()
-                raise ValueError("category_in_use")
+    async def delete_category(self, db_obj: Category) -> None:
+        try:
+            await self.db.delete(db_obj)
+            await self.db.commit()
+        except IntegrityError:
+            await self.db.rollback()
+            raise ValueError("category_in_use")

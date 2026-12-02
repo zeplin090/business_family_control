@@ -1,5 +1,4 @@
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Optional
 from decimal import Decimal
 
 from app.models.category import TransactionType
@@ -8,7 +7,7 @@ from app.models.category import TransactionType
 class CategoryBase(BaseModel):
     name: str = Field(..., max_length=100, description="Название категории (например, 'Продукты')")
     type: TransactionType = Field(..., description="Тип: income (доход) или expense (расход)")
-    monthly_limit: Optional[Decimal] = Field(None, ge=0, description="Лимит трат в месяц")
+    monthly_limit: Decimal | None = Field(None, ge=0, description="Лимит трат в месяц")
 
 
 class CategoryCreate(CategoryBase):
@@ -16,8 +15,8 @@ class CategoryCreate(CategoryBase):
 
 
 class CategoryUpdate(BaseModel):
-    name: Optional[str] = Field(None, max_length=100)
-    monthly_limit: Optional[Decimal] = Field(None, ge=0)
+    name: str | None = Field(None, max_length=100)
+    monthly_limit: Decimal | None = Field(None, ge=0)
 
 
 class CategoryResponse(CategoryBase):

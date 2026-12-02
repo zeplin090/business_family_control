@@ -5,7 +5,13 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Family Budget API"
     API_V1_PREFIX: str = "/api/v1"
 
-    DATABASE_URL: str = "postgresql://postgres:postgres@db:5432/family_budget"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@db:5432/family_budget"
+
+    @property
+    def async_database_url(self) -> str:
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return self.DATABASE_URL
 
     SECRET_KEY: str = "your-secret-key-change-me"
     ALGORITHM: str = "HS256"

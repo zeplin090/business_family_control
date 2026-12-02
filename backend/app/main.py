@@ -4,13 +4,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import auth, family, categories, transactions, budget, analytics
 from app.core.config import settings
 from app.core.exceptions import AppException, app_exception_handler
-from app.db.session import engine, Base
-from app.models.user import User
-from app.models.family import Family
-from app.models.category import Category
-from app.models.transaction import Transaction
-
-Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,

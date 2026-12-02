@@ -1,5 +1,4 @@
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from typing import Optional
 
 
 class UserCreate(BaseModel):
@@ -12,7 +11,7 @@ class UserResponse(BaseModel):
     id: int
     email: EmailStr
     full_name: str
-    family_id: Optional[int]
+    family_id: int | None
     role: str
 
     model_config = ConfigDict(from_attributes=True)
@@ -24,4 +23,4 @@ class Token(BaseModel):
 
 
 class TokenPayload(BaseModel):
-    sub: Optional[str] = None
+    sub: str | None = None

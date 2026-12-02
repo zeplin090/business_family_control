@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_db, get_current_user
 from app.core.exceptions import AlreadyInFamilyError, FamilyNotFoundError, NotFoundError
@@ -11,36 +11,36 @@ router = APIRouter(prefix="/family", tags=["Family"])
 
 
 @router.post("/", response_model=FamilyResponse, status_code=status.HTTP_201_CREATED)
-def create_new_family(
+async def create_new_family(
         family_in: FamilyCreate,
-        db: Session = Depends(get_db),
+        db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
     service = FamilyService(db=db)
     if current_user.family_id:
         raise AlreadyInFamilyError()
-    return service.create_family(db=db, obj_in=family_in, current_user=current_user)
+    return await service.create_family(obj_in=family_in, current_user=current_user)
 
 
 @router.post("/join", response_model=FamilyResponse, status_code=status.HTTP_200_OK)
-def join_existing_family(
+async def join_existing_family(
         join_in: FamilyJoin,
-        db: Session = Depends(get_db),
+        db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
     service = FamilyService(db=db)
     if current_user.family_id:
         raise AlreadyInFamilyError()
 
-    family = service.get_family_by_code(db, invite_code=join_in.invite_code)
+    family = await service.get_family_by_code(invite_code=join_in.invite_code)
     if not family:
         raise FamilyNotFoundError()
 
-    return service.join_family(db=db, family=family, user=current_user)
+    return await service.join_family(family=family, user=current_user)
 
 
 @router.get("/me", response_model=FamilyResponse)
-def get_my_family(
+async def get_my_family(
         current_user: User = Depends(get_current_user)
 ):
     if not current_user.family_id or not current_user.family:

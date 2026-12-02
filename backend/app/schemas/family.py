@@ -1,5 +1,4 @@
 from pydantic import BaseModel, ConfigDict, Field
-from typing import List
 from app.schemas.user import UserResponse
 
 
@@ -18,6 +17,6 @@ class FamilyJoin(BaseModel):
 class FamilyResponse(FamilyBase):
     id: int
     invite_code: str
-    members: List[UserResponse] = []
+    members: list[UserResponse] = []
 
     model_config = ConfigDict(from_attributes=True)

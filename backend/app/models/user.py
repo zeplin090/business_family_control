@@ -1,5 +1,5 @@
 import enum
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from sqlalchemy import String, ForeignKey, Enum as SQLEnum, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
@@ -28,9 +28,9 @@ class User(Base):
         default=RoleEnum.MEMBER,
         nullable=False
     )
-    family_id: Mapped[Optional[int]] = mapped_column(
+    family_id: Mapped[int | None] = mapped_column(
         ForeignKey("families.id", ondelete="SET NULL"),
         nullable=True
     )
-    family: Mapped[Optional["Family"]] = relationship(back_populates="members")
+    family: Mapped["Family | None"] = relationship(back_populates="members")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
