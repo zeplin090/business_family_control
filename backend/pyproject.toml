@@ -1,0 +1,36 @@
+[tool.poetry]
+name = "family-budget-backend"
+version = "1.0.0"
+description = "Backend API для управления семейным бюджетом"
+authors = ["Family Budget Team"]
+package-mode = false
+
+[[tool.poetry.source]]
+name = "aliyun"
+url = "https://mirrors.aliyun.com/pypi/simple/"
+priority = "primary"
+
+[[tool.poetry.source]]
+name = "PyPI"
+priority = "supplemental"
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "==0.109.2"
+uvicorn = {extras = ["standard"], version = "==0.27.1"}
+sqlalchemy = "==2.0.25"
+alembic = "==1.13.1"
+asyncpg = "==0.29.0"
+psycopg2-binary = "==2.9.9"
+pydantic = "==2.6.1"
+pydantic-settings = "==2.1.0"
+passlib = {extras = ["bcrypt"], version = "==1.9.5"}
+bcrypt = "==3.2.2"
+python-jose = {extras = ["cryptography"], version = "==3.3.0"}
+python-multipart = "==0.0.7"
+numpy = "==1.26.4"
+email-validator = "==2.4.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

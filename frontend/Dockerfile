@@ -3,9 +3,9 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Копируем package.json и устанавливаем зависимости
+# Копируем package.json и устанавливаем зависимости строго по package-lock.json
 COPY package*.json ./
-RUN npm install --include=dev
+RUN npm ci --include=dev
 
 # Копируем конфиги и исходный код без лишних файлов
 COPY index.html .
