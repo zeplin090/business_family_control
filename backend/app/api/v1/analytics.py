@@ -36,6 +36,8 @@ def get_filtered_transactions(
     return [
         {
             "id": row.id,
+            "user_id": row.user_id,
+            "category_id": row.category_id,
             "amount": row.amount,
             "type": row.type,
             "date": row.date,

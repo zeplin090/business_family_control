@@ -86,6 +86,8 @@ class AnalyticsRepository:
         stmt = (
             select(
                 Transaction.id,
+                Transaction.user_id,
+                Transaction.category_id,
                 Transaction.amount,
                 Category.type.label("type"),
                 Transaction.date,

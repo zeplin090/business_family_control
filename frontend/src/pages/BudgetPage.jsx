@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '../api/axios';
 import TransactionModal from '../components/TransactionModal';
+import BudgetLimitModal from '../components/BudgetLimitModal';
 
 export default function BudgetPage() {
   // Состояния для данных и загрузки
   const [budgetData, setBudgetData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   
-  // Состояние для управления модальным окном
+  // Состояние для управления модальными окнами
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
 
   // Выносим функцию загрузки отдельно, чтобы вызывать ее и при старте, и после добавления транзакции
   const fetchBudget = async () => {
@@ -22,9 +25,12 @@ export default function BudgetPage() {
     }
   };
 
-  // Загружаем данные при монтировании компонента
+  // Загружаем данные и роль пользователя при монтировании компонента
   useEffect(() => {
     fetchBudget();
+    apiClient.get('/auth/me')
+      .then((res) => setIsAdmin(res.data.role === 'admin'))
+      .catch((error) => console.error('Ошибка загрузки профиля:', error));
   }, []);
 
   const handleTransactionSuccess = () => {
@@ -55,11 +61,22 @@ export default function BudgetPage() {
       <div className="space-y-6">
         {budgetData?.progress_bars?.map((item) => (
           <div key={item.category_id} className="bg-white p-4 rounded-lg shadow">
-            <div className="flex justify-between mb-2">
+            <div className="flex justify-between items-center mb-2 gap-2">
               <span className="font-semibold">{item.category_name}</span>
-              <span className="text-gray-600">
-                {item.spent} / {item.monthly_limit} ₽
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-gray-600">
+                  {item.spent} / {item.monthly_limit} ₽
+                </span>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingCategory(item)}
+                    className="px-2.5 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded border border-gray-300 transition-colors"
+                  >
+                    Изменить
+                  </button>
+                )}
+              </div>
             </div>
             
             {/* Прогресс-бар */}
@@ -86,6 +103,14 @@ export default function BudgetPage() {
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 
         onSuccess={handleTransactionSuccess} 
+      />
+
+      {/* Модальное окно изменения лимита бюджета */}
+      <BudgetLimitModal
+        isOpen={editingCategory !== null}
+        category={editingCategory}
+        onClose={() => setEditingCategory(null)}
+        onSuccess={fetchBudget}
       />
     </div>
   );

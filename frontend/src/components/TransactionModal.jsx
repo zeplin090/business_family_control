@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiClient } from '../api/axios';
 
-export default function TransactionModal({ isOpen, onClose, onSuccess }) {
+export default function TransactionModal({ isOpen, onClose, onSuccess, transaction = null }) {
   // Состояния формы
   const [type, setType] = useState('expense'); // 'expense' или 'income'
   const [amount, setAmount] = useState('');
@@ -15,17 +15,27 @@ export default function TransactionModal({ isOpen, onClose, onSuccess }) {
   const [error, setError] = useState(null);
   const [warning, setWarning] = useState(null); // Для предупреждений о лимитах
 
-  // Загрузка категорий при открытии модалки
+  // Загрузка категорий и заполнение/сброс формы при открытии модалки
   useEffect(() => {
     if (isOpen) {
       fetchCategories();
-      // Сброс формы
-      setAmount('');
-      setComment('');
+      if (transaction) {
+        setType(transaction.type || 'expense');
+        setAmount(String(transaction.amount ?? ''));
+        setCategoryId(String(transaction.category_id ?? ''));
+        setDate(transaction.date ? String(transaction.date).split('T')[0] : new Date().toISOString().split('T')[0]);
+        setComment(transaction.description ?? transaction.comment ?? '');
+      } else {
+        setType('expense');
+        setAmount('');
+        setCategoryId('');
+        setDate(new Date().toISOString().split('T')[0]);
+        setComment('');
+      }
       setError(null);
       setWarning(null);
     }
-  }, [isOpen]);
+  }, [isOpen, transaction]);
 
   const fetchCategories = async () => {
     try {
@@ -66,25 +76,33 @@ export default function TransactionModal({ isOpen, onClose, onSuccess }) {
 
     setLoading(true);
     try {
-      const response = await apiClient.post('/transactions/', {
+      const payload = {
         amount: numAmount,
         date: date,
         comment: comment || null,
         category_id: parseInt(categoryId, 10),
-      });
+      };
 
-      // 2. Обработка предупреждения о превышении лимита
-      if (response.data.limit_warning) {
-        setWarning(response.data.limit_warning);
-        // Не закрываем модалку сразу, даем пользователю прочитать предупреждение
-        setTimeout(() => {
-          onSuccess(); 
-          onClose();
-        }, 4000);
-      } else {
-        // Успех без превышения лимитов
+      if (transaction) {
+        await apiClient.patch(`/transactions/${transaction.id}`, payload);
         onSuccess();
         onClose();
+      } else {
+        const response = await apiClient.post('/transactions/', payload);
+
+        // 2. Обработка предупреждения о превышении лимита
+        if (response.data.limit_warning) {
+          setWarning(response.data.limit_warning);
+          // Не закрываем модалку сразу, даем пользователю прочитать предупреждение
+          setTimeout(() => {
+            onSuccess(); 
+            onClose();
+          }, 4000);
+        } else {
+          // Успех без превышения лимитов
+          onSuccess();
+          onClose();
+        }
       }
     } catch (err) {
       // 3. Обработка серверных ошибок (например, отвалилась сеть или 400 Bad Request)
@@ -105,7 +123,9 @@ export default function TransactionModal({ isOpen, onClose, onSuccess }) {
       <div className="bg-white rounded-lg shadow-xl w-full max-w-md overflow-hidden">
         
         <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-          <h3 className="text-lg font-semibold text-gray-900">Добавить операцию</h3>
+          <h3 className="text-lg font-semibold text-gray-900">
+            {transaction ? 'Редактировать операцию' : 'Добавить операцию'}
+          </h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             &#x2715;
           </button>
