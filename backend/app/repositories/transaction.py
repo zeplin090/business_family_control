@@ -1,14 +1,15 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models.transaction import Transaction
 from app.schemas.transaction import TransactionCreate, TransactionUpdate
 
 
 class TransactionRepository:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.db = db
 
-    def create_transaction(self, obj_in: TransactionCreate, user_id: int, family_id: int) -> Transaction:
+    async def create_transaction(self, obj_in: TransactionCreate, user_id: int, family_id: int) -> Transaction:
         db_obj = Transaction(
             amount=obj_in.amount,
             date=obj_in.date,
@@ -18,28 +19,30 @@ class TransactionRepository:
             family_id=family_id
         )
         self.db.add(db_obj)
-        self.db.commit()
-        self.db.refresh(db_obj)
+        await self.db.commit()
+        await self.db.refresh(db_obj)
         return db_obj
 
-    def get_transactions(self, family_id: int, skip: int = 0, limit: int = 100) -> list[Transaction]:
+    async def get_transactions(self, family_id: int, skip: int = 0, limit: int = 100) -> list[Transaction]:
         stmt = select(Transaction).where(Transaction.family_id == family_id).offset(skip).limit(limit)
-        return list(self.db.execute(stmt).scalars().all())
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
 
-    def get_transaction_by_id(self, transaction_id: int, family_id: int) -> Transaction | None:
+    async def get_transaction_by_id(self, transaction_id: int, family_id: int) -> Transaction | None:
         stmt = select(Transaction).where(Transaction.id == transaction_id, Transaction.family_id == family_id)
-        return self.db.execute(stmt).scalar_one_or_none()
+        result = await self.db.execute(stmt)
+        return result.scalar_one_or_none()
 
-    def update_transaction(self, db_obj: Transaction, obj_in: TransactionUpdate) -> Transaction:
+    async def update_transaction(self, db_obj: Transaction, obj_in: TransactionUpdate) -> Transaction:
         update_data = obj_in.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(db_obj, field, value)
 
         self.db.add(db_obj)
-        self.db.commit()
-        self.db.refresh(db_obj)
+        await self.db.commit()
+        await self.db.refresh(db_obj)
         return db_obj
 
-    def delete_transaction(self, db_obj: Transaction) -> None:
-        self.db.delete(db_obj)
-        self.db.commit()
+    async def delete_transaction(self, db_obj: Transaction) -> None:
+        await self.db.delete(db_obj)
+        await self.db.commit()

@@ -1,10 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '../api/axios';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import TransactionModal from '../components/TransactionModal';
 
 export default function DashboardPage() {
   const [transactions, setTransactions] = useState([]);
   const [members, setMembers] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [editingTransaction, setEditingTransaction] = useState(null);
   
   const [filters, setFilters] = useState({
     startDate: '',
@@ -18,6 +21,10 @@ export default function DashboardPage() {
     apiClient.get('/analytics/members')
       .then(res => setMembers(res.data))
       .catch(err => console.error("Ошибка загрузки участников:", err));
+
+    apiClient.get('/auth/me')
+      .then(res => setCurrentUser(res.data))
+      .catch(err => console.error("Ошибка загрузки профиля:", err));
   }, []);
 
   const fetchFilteredTransactions = useCallback(async () => {
@@ -51,6 +58,22 @@ export default function DashboardPage() {
 
   const clearFilters = () => {
     setFilters({ startDate: '', endDate: '', authorId: '' });
+  };
+
+  const handleDeleteTransaction = async (id) => {
+    if (!window.confirm('Вы уверены, что хотите удалить эту транзакцию?')) return;
+    try {
+      await apiClient.delete(`/transactions/${id}`);
+      fetchFilteredTransactions();
+    } catch (error) {
+      console.error("Ошибка при удалении транзакции:", error);
+      alert(error.response?.data?.detail || 'Не удалось удалить транзакцию');
+    }
+  };
+
+  const canManageTransaction = (t) => {
+    if (!currentUser) return false;
+    return currentUser.role === 'admin' || currentUser.id === t.user_id;
   };
 
   // --- Подготовка данных для статистики и графиков ---
@@ -242,6 +265,7 @@ export default function DashboardPage() {
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Сумма</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Автор</th>
                   <th className="px-6 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Комментарий</th>
+                  <th className="px-6 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Действия</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-slate-200">
@@ -262,7 +286,27 @@ export default function DashboardPage() {
                       {t.author_name}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">
-                      {t.description || '—'}
+                      {t.description || t.comment || '—'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm">
+                      {canManageTransaction(t) && (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setEditingTransaction(t)}
+                            className="px-2.5 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded border border-gray-300 transition-colors"
+                          >
+                            Изменить
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTransaction(t.id)}
+                            className="px-2.5 py-1 text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 rounded border border-red-200 transition-colors"
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -271,6 +315,13 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      <TransactionModal
+        isOpen={editingTransaction !== null}
+        transaction={editingTransaction}
+        onClose={() => setEditingTransaction(null)}
+        onSuccess={fetchFilteredTransactions}
+      />
     </div>
   );
 }

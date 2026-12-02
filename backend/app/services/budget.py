@@ -1,24 +1,25 @@
 import calendar
 from datetime import date
 from decimal import Decimal
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import TransactionType
 from app.schemas.budget import BudgetProgressResponse, CategoryBudgetProgress
 from app.repositories.budget import BudgetRepository
 
+
 class BudgetService:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.repository = BudgetRepository(db)
 
-    def check_category_limit(self,
+    async def check_category_limit(self,
             category_id: int,
             family_id: int,
             new_amount: Decimal,
             transaction_date: date
         ) -> str | None:
 
-        category = self.repository.get_category(category_id=category_id, family_id=family_id)
+        category = await self.repository.get_category(category_id=category_id, family_id=family_id)
         if not category or category.type != TransactionType.EXPENSE or not category.monthly_limit:
             return None
 
@@ -28,10 +29,10 @@ class BudgetService:
         last_day = calendar.monthrange(year, month)[1]
         end_date = date(year, month, last_day)
 
-        current_spent = self.repository.get_spent_value(
-            category_id=category_id, 
-            family_id=family_id, 
-            start_date=start_date, 
+        current_spent = await self.repository.get_spent_value(
+            category_id=category_id,
+            family_id=family_id,
+            start_date=start_date,
             end_date=end_date)
         
         total_projected = current_spent + new_amount
@@ -47,12 +48,12 @@ class BudgetService:
         return None
 
 
-    def get_budget_progress(self, family_id: int, year: int, month: int) -> BudgetProgressResponse:
+    async def get_budget_progress(self, family_id: int, year: int, month: int) -> BudgetProgressResponse:
         start_date = date(year, month, 1)
         last_day = calendar.monthrange(year, month)[1]
         end_date = date(year, month, last_day)
 
-        results = self.repository.get_budget_utilization_data(
+        results = await self.repository.get_budget_utilization_data(
             family_id=family_id, 
             start_date=start_date, 
             end_date=end_date)

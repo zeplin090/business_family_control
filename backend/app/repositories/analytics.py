@@ -1,7 +1,7 @@
 from datetime import date
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.category import Category
 from app.models.transaction import Transaction
@@ -9,10 +9,10 @@ from app.models.user import User
 
 
 class AnalyticsRepository:
-    def __init__(self, db: Session):
+    def __init__(self, db: AsyncSession):
         self.db = db
 
-    def get_monthly_category_totals(self, family_id: int, start_date: date, end_date: date):
+    async def get_monthly_category_totals(self, family_id: int, start_date: date, end_date: date):
         """Вывод всех транзакций по категориям, для круговой диаграммы.
 
         Args:
@@ -36,9 +36,10 @@ class AnalyticsRepository:
             )
             .group_by(Category.type, Category.name)
         )
-        return self.db.execute(stmt).all()
+        result = await self.db.execute(stmt)
+        return result.all()
 
-    def get_transaction_details(self, family_id: int, start_date: date, end_date: date):
+    async def get_transaction_details(self, family_id: int, start_date: date, end_date: date):
         """Получение информации о транзакцииях
 
         Args:
@@ -68,10 +69,11 @@ class AnalyticsRepository:
             )
             .order_by(Transaction.date.desc())
         )
-        return self.db.execute(stmt).all()
+        result = await self.db.execute(stmt)
+        return result.all()
 
-    def get_filtered_transactions(self, family_id: int, start_date: date | None = None, 
-                                  end_date: date | None = None, author_id: int | None = None):
+    async def get_filtered_transactions(self, family_id: int, start_date: date | None = None,
+                                        end_date: date | None = None, author_id: int | None = None):
         """Получение списка транзакций семьи с фильтрацией.. (хз чем от предыдущего отличается)
     
         Args:
@@ -86,6 +88,8 @@ class AnalyticsRepository:
         stmt = (
             select(
                 Transaction.id,
+                Transaction.user_id,
+                Transaction.category_id,
                 Transaction.amount,
                 Category.type.label("type"),
                 Transaction.date,
@@ -105,9 +109,10 @@ class AnalyticsRepository:
         if author_id:
             stmt = stmt.where(Transaction.user_id == author_id)
 
-        return self.db.execute(stmt.order_by(Transaction.date.desc())).all()
+        result = await self.db.execute(stmt.order_by(Transaction.date.desc()))
+        return result.all()
 
-    def get_family_members(self, family_id: int):
+    async def get_family_members(self, family_id: int):
         """Получение списков членов семьи
 
         Args:
@@ -121,4 +126,5 @@ class AnalyticsRepository:
             .where(User.family_id == family_id)
             .order_by(User.full_name)
         )
-        return self.db.execute(stmt).all()
+        result = await self.db.execute(stmt)
+        return result.all()

@@ -1,13 +1,12 @@
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from datetime import date as dt_date, datetime
 from decimal import Decimal
-from typing import Optional
 
 
 class TransactionBase(BaseModel):
     amount: Decimal = Field(..., description="Сумма операции")
     date: dt_date = Field(..., description="Дата совершения операции")
-    comment: Optional[str] = Field(None, max_length=255, description="Необязательный комментарий")
+    comment: str | None = Field(None, max_length=255, description="Необязательный комментарий")
     category_id: int = Field(..., description="ID категории (дохода или расхода)")
 
 
@@ -21,15 +20,15 @@ class TransactionCreate(TransactionBase):
 
 
 class TransactionUpdate(BaseModel):
-    amount: Optional[Decimal] = Field(None, gt=0)
-    date: Optional[dt_date] = None
-    comment: Optional[str] = Field(None, max_length=255)
-    category_id: Optional[int] = None
+    amount: Decimal | None = Field(None, gt=0)
+    date: dt_date | None = None
+    comment: str | None = Field(None, max_length=255)
+    category_id: int | None = None
 
 
 class TransactionResponse(TransactionBase):
     id: int
-    user_id: Optional[int]
+    user_id: int | None
     family_id: int
     created_at: datetime
 
@@ -38,7 +37,7 @@ class TransactionResponse(TransactionBase):
 
 class TransactionCreateResult(BaseModel):
     transaction: TransactionResponse
-    limit_warning: Optional[str] = Field(
+    limit_warning: str | None = Field(
         default=None,
         description="Текст предупреждения, если лимит превышен или почти исчерпан"
     )
