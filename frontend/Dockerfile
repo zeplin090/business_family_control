@@ -7,8 +7,13 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install --include=dev
 
-# Копируем исходный код
-COPY . .
+# Копируем конфиги и исходный код без лишних файлов
+COPY index.html .
+COPY vite.config.js .
+COPY tailwind.config.js .
+COPY postcss.config.js .
+COPY public ./public
+COPY src ./src
 
 # Открываем порт 3000 (указан в docker-compose.yml)
 EXPOSE 3000
